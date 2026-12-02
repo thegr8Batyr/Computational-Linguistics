@@ -1,0 +1,167 @@
+# MSc Corpus Linguistics
+# Lesson 50 R script
+###########################################
+###########################################
+
+# (1) Relative frequency
+###########################################
+
+n = 10 # count of term
+N = 420994 # corpus size
+C = 1000000 # normalising constant
+
+relfreq = n/N * C
+relfreq
+
+# 23.8 occurrences per million words
+
+# (2) Wilson score interval
+###########################################
+
+# built-in prop.test
+
+prop.test(n, N, correct = FALSE)$conf.int
+
+# switch off/on scientific notation, 999 or 0
+options(scipen=999)
+
+# multiplying bounds by C gives the interval in pmw:
+prop.test(n, N, correct = FALSE)$conf.int * C
+
+# Wilson score 95%CI: 12.9-43.7
+
+# with a library
+
+install.packages("binom")
+
+library(binom)
+
+binom.confint(n, N, methods = "wilson")
+
+my_ci <- binom.confint(n, N, methods = "wilson")
+my_ci[c("mean", "lower", "upper")] * C
+
+# 23.8 occurrences pmw [95% Wilson score CI: 12.9-43.7]
+
+
+
+# (3) Observed rel freqs in ECCO dataset
+###########################################
+
+# a relatively safe way to load data is by creating a .txt file removing linguistic examples
+# Then use read.table:
+
+df <- read.table(file.choose(),          # opens a dialog box to pick the file
+                 header = TRUE,          # first row holds the column names
+                 sep = "\t",             # columns are separated by tabs
+                 stringsAsFactors = TRUE,# text columns become factors (categorical variables)
+                 quote = "")             # no quote characters, so ' and " in the KWIC are read as text
+
+# You can also load your data directly from a folder
+# mypath = "C:/Path-to-File-here/HelpData.txt"
+# df = read.table(mypath, header=TRUE, sep="\t", stringsAsFactors=TRUE)
+
+# To read in excel sheet directly, use library readxl
+
+install.packages("readxl")
+library(readxl)
+
+df <- read_excel(file.choose(), guess_max = 10000)
+# guess_max to establish column types from the first 10,000 rows, not just 1,000
+
+# get the counts per text
+# there are several ways of doing that.
+# e.g., you can choose different subsets
+
+verbs <- subset(df, WordClass == "VERB")
+verbs2 <- subset(df, DepVar %in% c("TO", "BARE"))
+
+# e.g., use TRUE/FALSE
+
+df$verb <- df$WordClass %in% "VERB"            # TRUE if help is a verb
+df$inf  <- df$DepVar %in% c("TO", "BARE")      # TRUE if help + to- or bare infinitive
+
+
+# Get counts per text (one row per ECCOID)
+
+counts <- as.data.frame(table(verbs2$ECCOID))
+names(counts) <- c("ECCOID", "n")
+head(counts)
+
+
+
+# get documentation
+
+docu <- read_excel(file.choose(), guess_max = 10000)
+
+str(docu)
+
+# merge() joins two data frames by a shared column, here the text ID (ECCOID)
+# each text in doc gets its help count from counts
+# from docu, you get the columns [rows, columns], ECCOID and WordCount
+# select other text-level variables if useful, e.g. Year
+# all.x = TRUE keeps every text in doc, even those with no help hits (n = NA)
+freq <- merge(docu[, c("ECCOID", "WordCount", "Date")], counts, by = "ECCOID", all.x = TRUE)
+head(freq)
+
+# we make the the counts of the texts 0 where they don't have any "help", rename
+freq$n[is.na(freq$n)] <- 0
+names(freq) <- c("ECCOID", "N", "Year", "n")
+
+# set normalising constant?
+C = 10000
+# get the relative frequency for reach text
+freq$relfreq <- freq$n / freq$N * C
+
+head(freq)
+
+
+# add Wilson Score 95%CI for each text
+
+ci <- binom.confint(freq$n, freq$N, methods = "wilson")  # one Wilson interval per text
+head(ci)
+
+freq$lower <- ci$lower * C    # lower bound, per 10,000 words
+freq$upper <- ci$upper * C    # upper bound, per 10,000 words
+head(freq)
+
+
+
+
+# (4) Visualisation
+###########################################
+
+
+# empty plot
+
+plot(freq$Year, freq$relfreq, type = "n",          # type = "n" makes an empty plot, only sets axes and limits
+     # ylim = range(freq$lower, freq$upper),         # make room for the whole intervals
+     xlab = "Year", ylab = "Relative frequency (per 10,000 words)")
+
+# drag into size appropriate for your paper
+
+
+# add the (naive) confidence intervals
+arrows(freq$Year, freq$lower, freq$Year, freq$upper,
+       angle = 90,      # arrowheads at 90 degrees, i.e. flat whiskers
+       code = 3,        # a whisker at both ends
+       length = 0.02,   # whisker width (in inches)
+       col = "grey")
+
+# add data points
+library(scales)
+# scales for transparency
+points(freq$Year, freq$relfreq,
+       cex = sqrt(freq$n), # point size grows with the square root of n, so point area is proportional to the number of examples
+	 pch = 16, # filled circles
+	 col = alpha("blue", 0.4))   # blue at 40% opacity
+
+
+# discussion:
+# expectation for R base plot (not e.g., ggplot), copy and paste, axes, caption
+# colours
+
+
+
+
+
