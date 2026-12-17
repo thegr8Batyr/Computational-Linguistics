@@ -1,31 +1,12 @@
-import re
+dict = {"af": 1, "aab":1 }
+token_count_by_length = {}
+for token, count in dict.items():
+    #hello : 2
+    a = int(len(token)) #token length
+    token_count_by_length[a] = token_count_by_length.get(a, 0) + int(count) #5 : 2
+# for token, count in dict.items():
+#     print (len([char for char in token]), count)
 
-class Tokeniser:
-    def __init__(self, name):
-        self.name = name
-
-
-    def tokenise_on_punctuation(self, text):
-        text = re.split(r"[\t\n!#%&'()*,-./:;?@[\]_{}¡§«¶·»¿‘’“”–—]", text)
-        #text = re.split(r"!#%&'()*,-./:;?@[\]_{}¡§«¶·»¿‘’“”–—")
-        #text = re.split(r"")
-        return text
-
-    def train(self, text):
-        pass
-
-    def tokenise(self, text, use_unk=False):
-        pass
-
-    def tokenise_with_count_threshold(self, text, threshold, use_unk=False):
-        pass
-
-    def tokenise_with_freq_threshold(self, text, threshold, use_unk=False):
-        pass
-
-
-Test = Tokeniser("Test")
-print(Test.tokenise_on_punctuation("Hello!    I am Han"))
-
+print(token_count_by_length)
 
 
